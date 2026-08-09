@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>企鹅信息查询</title>
+    <meta name="description" content="QQ 信息查询工具 - 查询昵称、等级、注册时间、开通业务等信息">
+    <style>
+        :root {
+            --primary: #4f6ef7;
+            --primary-deep: #3b5ae0;
+            --accent: #8b5cf6;
+            --bg: #eef1f8;
+            --card: #ffffff;
+            --text: #1a2233;
+            --text-secondary: #6b7690;
+            --border: #e6eaf3;
+            --error: #ef4444;
+            --radius: 20px;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+                         "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            background:
+                radial-gradient(600px 400px at 15% 10%, rgba(79, 110, 247, 0.14), transparent 60%),
+                radial-gradient(500px 380px at 85% 20%, rgba(139, 92, 246, 0.12), transparent 60%),
+                radial-gradient(500px 400px at 50% 100%, rgba(56, 189, 248, 0.10), transparent 60%),
+                var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 56px 16px 48px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ---------- 头部 ---------- */
+        .header { text-align: center; margin-bottom: 40px; }
+        .logo {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 64px;
+            height: 64px;
+            border-radius: 20px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            box-shadow: 0 10px 28px rgba(79, 110, 247, 0.35);
+            margin-bottom: 18px;
+        }
+        .logo svg { width: 34px; height: 34px; }
+        .header h1 { font-size: 32px; font-weight: 800; letter-spacing: 1px; }
+        .header h1 span {
+            background: linear-gradient(120deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .header p { margin-top: 10px; color: var(--text-secondary); font-size: 14px; }
+
+        /* ---------- 搜索卡片 ---------- */
+        .search-card {
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            border-radius: 28px;
+            box-shadow: 0 18px 50px rgba(30, 45, 90, 0.10);
+            padding: 22px;
+        }
+
+        .search-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            background: #f4f6fc;
+            border: 2px solid transparent;
+            border-radius: 18px;
+            padding: 6px 6px 6px 18px;
+            transition: border-color 0.25s, box-shadow 0.25s, background 0.25s, transform 0.25s;
+        }
+        .search-box:focus-within {
+            background: #ffffff;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 5px rgba(79, 110, 247, 0.14), 0 8px 24px rgba(79, 110, 247, 0.12);
+            transform: translateY(-1px);
+        }
+        .search-box .icon {
+            flex-shrink: 0;
+            width: 22px;
+            height: 22px;
+            color: #9aa5bd;
+            transition: color 0.25s;
+        }
+        .search-box:focus-within .icon { color: var(--primary); }
+
+        .search-input {
+            flex: 1;
+            height: 46px;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 17px;
+            font-weight: 500;
+            letter-spacing: 1px;
+            color: var(--text);
+            min-width: 0;
+        }
+        .search-input::placeholder { color: #a3adc4; font-weight: 400; letter-spacing: 0; }
+
+        .search-btn {
+            height: 46px;
+            padding: 0 30px;
+            font-size: 15px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: #fff;
+            background: linear-gradient(135deg, var(--primary), var(--primary-deep));
+            border: none;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+            box-shadow: 0 6px 16px rgba(79, 110, 247, 0.35);
+            white-space: nowrap;
+        }
+        .search-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(79, 110, 247, 0.45); filter: brightness(1.05); }
+        .search-btn:active { transform: translateY(0); }
+        .search-btn:disabled { filter: grayscale(0.4) opacity(0.6); cursor: not-allowed; transform: none; box-shadow: none; }
+
+        .error-msg {
+            display: none;
+            align-items: center;
+            gap: 8px;
+            margin-top: 14px;
+            padding: 12px 16px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: var(--error);
+            font-size: 14px;
+            border-radius: 12px;
+        }
+        .error-msg.show { display: flex; animation: shake 0.3s ease; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+
+        /* ---------- 加载 ---------- */
+        .loading { display: none; justify-content: center; padding: 40px 0; }
+        .loading.show { display: flex; }
+        .spinner {
+            width: 38px;
+            height: 38px;
+            border: 3.5px solid rgba(79, 110, 247, 0.15);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ---------- 结果卡片 ---------- */
+        .result-card {
+            display: none;
+            width: 100%;
+            max-width: 600px;
+            background: var(--card);
+            border-radius: 28px;
+            box-shadow: 0 18px 50px rgba(30, 45, 90, 0.10);
+            margin-top: 28px;
+            overflow: hidden;
+        }
+        .result-card.show { display: block; animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .profile-banner {
+            position: relative;
+            padding: 34px 28px 26px;
+            background: linear-gradient(135deg, #f7f9ff 0%, #f2f0ff 100%);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+        .avatar-wrap {
+            position: relative;
+            flex-shrink: 0;
+            width: 92px;
+            height: 92px;
+        }
+        .avatar-ring {
+            position: absolute;
+            inset: -5px;
+            border-radius: 50%;
+            background: conic-gradient(from 180deg, var(--primary), var(--accent), #38bdf8, var(--primary));
+        }
+        .avatar {
+            position: relative;
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 4px solid #fff;
+            background: var(--bg);
+            display: block;
+        }
+        .profile-info { min-width: 0; }
+        .nickname {
+            font-size: 24px;
+            font-weight: 800;
+            word-break: break-all;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .level-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            color: #92400e;
+            background: linear-gradient(135deg, #fde68a, #fcd34d);
+            padding: 4px 12px;
+            border-radius: 20px;
+            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+        }
+        .uin { color: var(--text-secondary); font-size: 14px; margin-top: 6px; font-weight: 500; }
+        .sign {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: rgba(255, 255, 255, 0.75);
+            border-left: 3px solid var(--primary);
+            border-radius: 0 10px 10px 0;
+            word-break: break-all;
+        }
+
+        .card-body { padding: 24px 28px 28px; }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+        }
+        .info-item {
+            background: #f7f9fd;
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 14px 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .info-item:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(30, 45, 90, 0.08); }
+        .info-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
+        .info-value { font-size: 15px; font-weight: 700; word-break: break-all; }
+        .info-value .register-time {
+            margin-top: 3px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .section-title {
+            font-size: 15px;
+            font-weight: 800;
+            margin: 26px 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .section-title::before {
+            content: '';
+            width: 4px;
+            height: 16px;
+            border-radius: 2px;
+            background: linear-gradient(180deg, var(--primary), var(--accent));
+        }
+
+        .biz-list { display: flex; flex-wrap: wrap; gap: 10px; }
+        .biz-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: #f7f9fd;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 9px 14px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .biz-item:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(30, 45, 90, 0.08); }
+        .biz-item img { width: 24px; height: 24px; object-fit: contain; }
+        .biz-name { font-size: 13px; font-weight: 700; }
+        .biz-level {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--primary);
+            background: rgba(79, 110, 247, 0.10);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        .biz-empty {
+            width: 100%;
+            text-align: center;
+            color: var(--text-secondary);
+            font-size: 13px;
+            padding: 18px 0;
+            background: #f7f9fd;
+            border: 1px dashed var(--border);
+            border-radius: 12px;
+        }
+
+        .footer {
+            margin-top: 44px;
+            color: #9aa5bd;
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* ---------- 响应式 ---------- */
+        @media (max-width: 560px) {
+            body { padding-top: 40px; }
+            .header h1 { font-size: 26px; }
+            .search-box { flex-wrap: wrap; padding: 10px; }
+            .search-box .icon { margin-left: 8px; }
+            .search-input { height: 40px; font-size: 16px; }
+            .search-btn { width: 100%; height: 44px; }
+            .info-grid { grid-template-columns: repeat(2, 1fr); }
+            .profile-banner { flex-direction: column; text-align: center; padding: 28px 20px 22px; }
+            .nickname { justify-content: center; font-size: 22px; }
+            .sign { text-align: left; }
+            .card-body { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
+            </svg>
+        </div>
+        <h1>企鹅<span>信息</span>查询</h1>
+        <p>输入 QQ 号，查询昵称、等级、注册时间及开通业务</p>
+    </div>
+
+    <div class="search-card">
+        <div class="search-box">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
+            </svg>
+            <input
+                id="qqInput"
+                class="search-input"
+                type="text"
+                inputmode="numeric"
+                placeholder="请输入 QQ 号"
+                maxlength="11"
+                autocomplete="off"
+            >
+            <button id="searchBtn" class="search-btn" onclick="queryQQ()">查 询</button>
+        </div>
+        <div id="errorMsg" class="error-msg"></div>
+    </div>
+
+    <div id="loading" class="loading"><div class="spinner"></div></div>
+
+    <div id="resultCard" class="result-card">
+        <div class="profile-banner">
+            <div class="avatar-wrap">
+                <div class="avatar-ring"></div>
+                <img id="avatar" class="avatar" alt="头像">
+            </div>
+            <div class="profile-info">
+                <div class="nickname">
+                    <span id="nickname"></span>
+                    <span id="levelBadge" class="level-badge"></span>
+                </div>
+                <div id="uin" class="uin"></div>
+                <div id="sign" class="sign"></div>
+            </div>
+        </div>
+
+        <div class="card-body">
+            <div class="info-grid">
+                <div class="info-item">
+                    <div class="info-label">性别</div>
+                    <div id="sex" class="info-value"></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">年龄</div>
+                    <div id="age" class="info-value"></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">QID</div>
+                    <div id="qid" class="info-value"></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">当前状态</div>
+                    <div id="status" class="info-value"></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">注册时间</div>
+                    <div id="register" class="info-value"></div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Q 龄</div>
+                    <div id="qage" class="info-value"></div>
+                </div>
+            </div>
+
+            <div class="section-title">开通业务</div>
+            <div id="bizList" class="biz-list"></div>
+        </div>
+    </div>
+
+    <div class="footer">接口数据来源：小宇API · 仅供学习交流使用</div>
+
+    <script>
+        const API_URL = 'https://api.xiaoyu17love.top/API/qqcx.php';
+        const API_KEY = '69352d027d924c4023e246d5bf1b4fb9901699ca56a7c11f9bd1493227228ab7';
+
+        const $ = (id) => document.getElementById(id);
+
+        // HTTPS 页面中加载 HTTP 资源会被浏览器拦截（混合内容），统一升级为 HTTPS
+        function toHttps(url) {
+            return typeof url === 'string' ? url.replace(/^http:\/\//i, 'https://') : '';
+        }
+
+        const AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="92"><rect width="92" height="92" fill="#e6eaf3"/><text x="46" y="56" font-size="32" text-anchor="middle" fill="#9aa5bd">?</text></svg>'
+        );
+
+        function showError(msg) {
+            const el = $('errorMsg');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+
+        function hideError() {
+            $('errorMsg').classList.remove('show');
+        }
+
+        function setLoading(loading) {
+            $('loading').classList.toggle('show', loading);
+            $('searchBtn').disabled = loading;
+        }
+
+        function showResult(data) {
+            const avatar = $('avatar');
+            avatar.onerror = function () {
+                this.onerror = null;
+                this.src = AVATAR_FALLBACK;
+            };
+            avatar.src = toHttps(data.cover) || AVATAR_FALLBACK;
+
+            $('nickname').textContent = data.name || '未知昵称';
+            $('levelBadge').textContent = 'LV ' + (data.level ?? 0);
+            $('uin').textContent = 'QQ：' + (data.uin || '-');
+            $('sign').textContent = data.sign || '这个人很懒，什么都没有留下';
+
+            const sexMap = { male: '男', female: '女' };
+            $('sex').textContent = sexMap[data.sex] || data.sex || '保密';
+            $('age').textContent = data.age || '未知';
+            $('qid').textContent = data.qid || '未设置';
+            $('status').textContent = data.status || '未知';
+
+            // 注册时间拆成两行：第一行年月日，第二行时分秒
+            const registerEl = $('register');
+            const registerText = (data.register || '').trim();
+            const registerParts = registerText.split(/\s+/);
+            if (registerParts.length >= 2) {
+                registerEl.innerHTML = '';
+                const dateLine = document.createElement('div');
+                dateLine.textContent = registerParts[0];
+                const timeLine = document.createElement('div');
+                timeLine.className = 'register-time';
+                timeLine.textContent = registerParts.slice(1).join(' ');
+                registerEl.append(dateLine, timeLine);
+            } else {
+                registerEl.textContent = registerText || '未知';
+            }
+
+            $('qage').textContent = data.registerTimerString || '未知';
+
+            const bizList = $('bizList');
+            bizList.innerHTML = '';
+            const businesses = (data.business || []).filter(b => b && b.name && b.name !== '未知');
+            if (businesses.length === 0) {
+                bizList.innerHTML = '<div class="biz-empty">暂未开通增值业务</div>';
+            } else {
+                businesses.forEach(b => {
+                    const item = document.createElement('div');
+                    item.className = 'biz-item';
+
+                    const img = document.createElement('img');
+                    img.src = toHttps(b.icon);
+                    img.alt = b.name;
+                    img.loading = 'lazy';
+                    img.onerror = () => img.remove();
+
+                    const name = document.createElement('span');
+                    name.className = 'biz-name';
+                    name.textContent = b.name;
+
+                    item.append(img, name);
+
+                    if (b.level > 0) {
+                        const level = document.createElement('span');
+                        level.className = 'biz-level';
+                        level.textContent = 'LV' + b.level;
+                        item.appendChild(level);
+                    }
+
+                    bizList.appendChild(item);
+                });
+            }
+
+            $('resultCard').classList.add('show');
+        }
+
+        async function queryQQ() {
+            const qq = $('qqInput').value.trim();
+            hideError();
+            $('resultCard').classList.remove('show');
+
+            if (!/^[1-9]\d{4,10}$/.test(qq)) {
+                showError('请输入正确的 QQ 号（5-11 位数字，不以 0 开头）');
+                return;
+            }
+
+            setLoading(true);
+            try {
+                const url = new URL(API_URL);
+                url.searchParams.append('apikey', API_KEY);
+                url.searchParams.append('qq', qq);
+                url.searchParams.append('type', 'json');
+
+                const res = await fetch(url.toString());
+                if (!res.ok) throw new Error('网络请求失败，HTTP ' + res.status);
+
+                const result = await res.json();
+
+                if (result.code === 200 && result.data) {
+                    showResult(result.data);
+                } else {
+                    showError(result.msg || '查询失败，请稍后重试');
+                }
+            } catch (err) {
+                showError(err.message || '网络异常，请检查网络后重试');
+            } finally {
+                setLoading(false);
+            }
+        }
+
+        $('qqInput').addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') queryQQ();
+        });
+        $('qqInput').addEventListener('input', (e) => {
+            e.target.value = e.target.value.replace(/\D/g, '');
+        });
+    </script>
+</body>
+</html>
