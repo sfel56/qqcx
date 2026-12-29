@@ -1,576 +1,478 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>企鹅信息查询</title>
-    <meta name="description" content="QQ 信息查询工具 - 查询昵称、等级、注册时间、开通业务等信息">
-    <style>
-        :root {
-            --primary: #4f6ef7;
-            --primary-deep: #3b5ae0;
-            --accent: #8b5cf6;
-            --bg: #eef1f8;
-            --card: #ffffff;
-            --text: #1a2233;
-            --text-secondary: #6b7690;
-            --border: #e6eaf3;
-            --error: #ef4444;
-            --radius: 20px;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:,">
+<title>QQ信息查询</title>
+<meta name="description" content="QQ 信息查询工具 - 查询昵称、等级、注册时间、开通业务等信息">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #0e1420;
+    color: #e6edf7;
+    font-family: -apple-system, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .wrap { max-width: 680px; margin: 0 auto; padding: 22px 16px 34px; }
+  h1 { font-size: 26px; margin: 4px 0 6px; font-weight: 700; }
+  h1 .grad {
+    background: linear-gradient(120deg, #4da3ff, #8b5cf6);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: #7cc4ff;
+  }
+  .sub { color: #9fb0c7; font-size: 14px; margin: 0 0 20px; }
+  .card {
+    background: #17202f;
+    border: 1px solid #26344c;
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .search-row { display: -webkit-box; display: -webkit-flex; display: flex; }
+  .search-input {
+    -webkit-box-flex: 1; -webkit-flex: 1; flex: 1;
+    min-width: 0;
+    min-height: 50px;
+    padding: 10px 14px;
+    font-size: 17px;
+    letter-spacing: 1px;
+    color: #e6edf7;
+    background: #0e1624;
+    border: 1px solid #2c3d5c;
+    border-radius: 10px;
+    outline: none;
+  }
+  .search-input:focus { border-color: #4da3ff; }
+  .search-btn {
+    min-height: 50px;
+    min-width: 96px;
+    margin-left: 10px;
+    padding: 0 22px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: #ffffff;
+    background: linear-gradient(135deg, #1f7ae0, #6d4bd8);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .search-btn:active { background: #1863b8; }
+  .search-btn[disabled] { background: #2c3d5c; color: #8ea3c0; cursor: default; }
+  .error-msg {
+    display: none;
+    background: #3a1c22;
+    border: 1px solid #8a3a4a;
+    color: #ff9db0;
+    border-radius: 10px;
+    padding: 11px 13px;
+    font-size: 14px;
+    margin-top: 12px;
+    word-break: break-all;
+  }
+  .loading { display: none; text-align: center; padding: 26px 0 10px; color: #9fb0c7; font-size: 14px; }
+  .spinner {
+    width: 36px; height: 36px;
+    margin: 0 auto 10px;
+    border: 3px solid #26344c;
+    border-top-color: #4da3ff;
+    border-radius: 50%;
+    -webkit-animation: spin 0.8s linear infinite;
+    animation: spin 0.8s linear infinite;
+  }
+  @-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
+  @keyframes spin { to { transform: rotate(360deg); } }
 
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+  .result-card { display: none; }
+  .profile {
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #26344c;
+    margin-bottom: 16px;
+  }
+  .avatar-wrap { -webkit-flex-shrink: 0; flex-shrink: 0; width: 84px; height: 84px; }
+  .avatar {
+    width: 84px; height: 84px;
+    border-radius: 50%;
+    object-fit: cover;
+    border: 3px solid #2c3d5c;
+    background: #0e1624;
+    display: block;
+  }
+  .profile-info { -webkit-box-flex: 1; -webkit-flex: 1; flex: 1; min-width: 0; padding-left: 16px; }
+  .nickname { font-size: 22px; font-weight: 700; word-break: break-all; }
+  .level-badge {
+    display: inline-block;
+    vertical-align: middle;
+    font-size: 12px; font-weight: 700;
+    color: #ffd88a;
+    background: #3a2a12;
+    border: 1px solid #8a6420;
+    padding: 2px 10px;
+    border-radius: 20px;
+    margin-left: 8px;
+    white-space: nowrap;
+  }
+  .uin { color: #9fb0c7; font-size: 14px; margin-top: 4px; word-break: break-all; }
+  .sign {
+    color: #c4d3e8; font-size: 13px;
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: #121b2a;
+    border-left: 3px solid #4da3ff;
+    border-radius: 0 8px 8px 0;
+    word-break: break-all;
+  }
+  .info-row { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; margin: 0 -6px; }
+  .info-col { -webkit-box-flex: 1; -webkit-flex: 1 1 30%; flex: 1 1 30%; padding: 0 6px; margin-bottom: 12px; min-width: 0; }
+  .info-item {
+    background: #121b2a;
+    border: 1px solid #26344c;
+    border-radius: 10px;
+    padding: 12px 14px;
+    height: 100%;
+  }
+  .info-label { font-size: 12px; color: #8ea3c0; margin-bottom: 5px; }
+  .info-value { font-size: 15px; font-weight: 700; word-break: break-all; }
+  .info-value .register-time { margin-top: 2px; font-size: 13px; font-weight: 400; color: #9fb0c7; }
+  .section-title { font-size: 15px; font-weight: 700; margin: 14px 0 12px; }
+  .section-title .bar {
+    display: inline-block;
+    width: 4px; height: 15px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, #4da3ff, #8b5cf6);
+    vertical-align: -2px;
+    margin-right: 8px;
+  }
+  .biz-list { display: -webkit-box; display: -webkit-flex; display: flex; -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+  .biz-item {
+    display: -webkit-box; display: -webkit-flex; display: flex;
+    -webkit-box-align: center; -webkit-align-items: center; align-items: center;
+    background: #121b2a;
+    border: 1px solid #26344c;
+    border-radius: 10px;
+    padding: 8px 12px;
+    margin: 0 10px 10px 0;
+  }
+  .biz-item img { width: 24px; height: 24px; object-fit: contain; margin-right: 8px; }
+  .biz-name { font-size: 13px; font-weight: 700; }
+  .biz-level {
+    font-size: 11px; font-weight: 700;
+    color: #7cc4ff;
+    background: #16283f;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-left: 8px;
+    white-space: nowrap;
+  }
+  .biz-empty {
+    width: 100%;
+    text-align: center;
+    color: #8ea3c0;
+    font-size: 13px;
+    padding: 16px 0;
+    background: #121b2a;
+    border: 1px dashed #2c3d5c;
+    border-radius: 10px;
+  }
+  .btn-ghost {
+    display: block; width: 100%;
+    min-height: 46px;
+    background: transparent; color: #9fb0c7;
+    border: 1px solid #2c3d5c;
+    border-radius: 10px;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 10px 16px;
+    margin-top: 6px;
+  }
+  .btn-ghost:active { background: #1a2740; }
+  .status { font-size: 14px; color: #9fb0c7; min-height: 22px; margin-top: 10px; text-align: center; }
+  .status.ok { color: #7ee2a8; }
+  .copy-area { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .footer { color: #8ea3c0; font-size: 13px; text-align: center; margin-top: 8px; line-height: 1.9; }
+  .footer a { color: #7cc4ff; text-decoration: none; }
 
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
-                         "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-            background:
-                radial-gradient(600px 400px at 15% 10%, rgba(79, 110, 247, 0.14), transparent 60%),
-                radial-gradient(500px 380px at 85% 20%, rgba(139, 92, 246, 0.12), transparent 60%),
-                radial-gradient(500px 400px at 50% 100%, rgba(56, 189, 248, 0.10), transparent 60%),
-                var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            padding: 56px 16px 48px;
-            -webkit-font-smoothing: antialiased;
-        }
-
-        /* ---------- 头部 ---------- */
-        .header { text-align: center; margin-bottom: 40px; }
-        .logo {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 64px;
-            height: 64px;
-            border-radius: 20px;
-            background: linear-gradient(135deg, var(--primary), var(--accent));
-            box-shadow: 0 10px 28px rgba(79, 110, 247, 0.35);
-            margin-bottom: 18px;
-        }
-        .logo svg { width: 34px; height: 34px; }
-        .header h1 { font-size: 32px; font-weight: 800; letter-spacing: 1px; }
-        .header h1 span {
-            background: linear-gradient(120deg, var(--primary), var(--accent));
-            -webkit-background-clip: text;
-            background-clip: text;
-            -webkit-text-fill-color: transparent;
-        }
-        .header p { margin-top: 10px; color: var(--text-secondary); font-size: 14px; }
-
-        /* ---------- 搜索卡片 ---------- */
-        .search-card {
-            width: 100%;
-            max-width: 600px;
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(14px);
-            -webkit-backdrop-filter: blur(14px);
-            border: 1px solid rgba(255, 255, 255, 0.7);
-            border-radius: 28px;
-            box-shadow: 0 18px 50px rgba(30, 45, 90, 0.10);
-            padding: 22px;
-        }
-
-        .search-box {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            background: #f4f6fc;
-            border: 2px solid transparent;
-            border-radius: 18px;
-            padding: 6px 6px 6px 18px;
-            transition: border-color 0.25s, box-shadow 0.25s, background 0.25s, transform 0.25s;
-        }
-        .search-box:focus-within {
-            background: #ffffff;
-            border-color: var(--primary);
-            box-shadow: 0 0 0 5px rgba(79, 110, 247, 0.14), 0 8px 24px rgba(79, 110, 247, 0.12);
-            transform: translateY(-1px);
-        }
-        .search-box .icon {
-            flex-shrink: 0;
-            width: 22px;
-            height: 22px;
-            color: #9aa5bd;
-            transition: color 0.25s;
-        }
-        .search-box:focus-within .icon { color: var(--primary); }
-
-        .search-input {
-            flex: 1;
-            height: 46px;
-            border: none;
-            outline: none;
-            background: transparent;
-            font-size: 17px;
-            font-weight: 500;
-            letter-spacing: 1px;
-            color: var(--text);
-            min-width: 0;
-        }
-        .search-input::placeholder { color: #a3adc4; font-weight: 400; letter-spacing: 0; }
-
-        .search-btn {
-            height: 46px;
-            padding: 0 30px;
-            font-size: 15px;
-            font-weight: 700;
-            letter-spacing: 2px;
-            color: #fff;
-            background: linear-gradient(135deg, var(--primary), var(--primary-deep));
-            border: none;
-            border-radius: 14px;
-            cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
-            box-shadow: 0 6px 16px rgba(79, 110, 247, 0.35);
-            white-space: nowrap;
-        }
-        .search-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(79, 110, 247, 0.45); filter: brightness(1.05); }
-        .search-btn:active { transform: translateY(0); }
-        .search-btn:disabled { filter: grayscale(0.4) opacity(0.6); cursor: not-allowed; transform: none; box-shadow: none; }
-
-        .error-msg {
-            display: none;
-            align-items: center;
-            gap: 8px;
-            margin-top: 14px;
-            padding: 12px 16px;
-            background: #fef2f2;
-            border: 1px solid #fecaca;
-            color: var(--error);
-            font-size: 14px;
-            border-radius: 12px;
-        }
-        .error-msg.show { display: flex; animation: shake 0.3s ease; }
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            25% { transform: translateX(-4px); }
-            75% { transform: translateX(4px); }
-        }
-
-        /* ---------- 加载 ---------- */
-        .loading { display: none; justify-content: center; padding: 40px 0; }
-        .loading.show { display: flex; }
-        .spinner {
-            width: 38px;
-            height: 38px;
-            border: 3.5px solid rgba(79, 110, 247, 0.15);
-            border-top-color: var(--primary);
-            border-radius: 50%;
-            animation: spin 0.75s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-
-        /* ---------- 结果卡片 ---------- */
-        .result-card {
-            display: none;
-            width: 100%;
-            max-width: 600px;
-            background: var(--card);
-            border-radius: 28px;
-            box-shadow: 0 18px 50px rgba(30, 45, 90, 0.10);
-            margin-top: 28px;
-            overflow: hidden;
-        }
-        .result-card.show { display: block; animation: fadeUp 0.45s cubic-bezier(0.22, 1, 0.36, 1); }
-        @keyframes fadeUp {
-            from { opacity: 0; transform: translateY(20px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        .profile-banner {
-            position: relative;
-            padding: 34px 28px 26px;
-            background: linear-gradient(135deg, #f7f9ff 0%, #f2f0ff 100%);
-            border-bottom: 1px solid var(--border);
-            display: flex;
-            align-items: center;
-            gap: 20px;
-        }
-        .avatar-wrap {
-            position: relative;
-            flex-shrink: 0;
-            width: 92px;
-            height: 92px;
-        }
-        .avatar-ring {
-            position: absolute;
-            inset: -5px;
-            border-radius: 50%;
-            background: conic-gradient(from 180deg, var(--primary), var(--accent), #38bdf8, var(--primary));
-        }
-        .avatar {
-            position: relative;
-            width: 92px;
-            height: 92px;
-            border-radius: 50%;
-            object-fit: cover;
-            border: 4px solid #fff;
-            background: var(--bg);
-            display: block;
-        }
-        .profile-info { min-width: 0; }
-        .nickname {
-            font-size: 24px;
-            font-weight: 800;
-            word-break: break-all;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .level-badge {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            font-size: 12px;
-            font-weight: 700;
-            color: #92400e;
-            background: linear-gradient(135deg, #fde68a, #fcd34d);
-            padding: 4px 12px;
-            border-radius: 20px;
-            box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
-        }
-        .uin { color: var(--text-secondary); font-size: 14px; margin-top: 6px; font-weight: 500; }
-        .sign {
-            color: var(--text-secondary);
-            font-size: 13px;
-            margin-top: 8px;
-            padding: 8px 12px;
-            background: rgba(255, 255, 255, 0.75);
-            border-left: 3px solid var(--primary);
-            border-radius: 0 10px 10px 0;
-            word-break: break-all;
-        }
-
-        .card-body { padding: 24px 28px 28px; }
-
-        .info-grid {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr);
-            gap: 12px;
-        }
-        .info-item {
-            background: #f7f9fd;
-            border: 1px solid var(--border);
-            border-radius: 14px;
-            padding: 14px 16px;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .info-item:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(30, 45, 90, 0.08); }
-        .info-label { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
-        .info-value { font-size: 15px; font-weight: 700; word-break: break-all; }
-        .info-value .register-time {
-            margin-top: 3px;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--text-secondary);
-            font-variant-numeric: tabular-nums;
-        }
-
-        .section-title {
-            font-size: 15px;
-            font-weight: 800;
-            margin: 26px 0 14px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .section-title::before {
-            content: '';
-            width: 4px;
-            height: 16px;
-            border-radius: 2px;
-            background: linear-gradient(180deg, var(--primary), var(--accent));
-        }
-
-        .biz-list { display: flex; flex-wrap: wrap; gap: 10px; }
-        .biz-item {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            background: #f7f9fd;
-            border: 1px solid var(--border);
-            border-radius: 12px;
-            padding: 9px 14px;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-        .biz-item:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(30, 45, 90, 0.08); }
-        .biz-item img { width: 24px; height: 24px; object-fit: contain; }
-        .biz-name { font-size: 13px; font-weight: 700; }
-        .biz-level {
-            font-size: 11px;
-            font-weight: 700;
-            color: var(--primary);
-            background: rgba(79, 110, 247, 0.10);
-            padding: 2px 8px;
-            border-radius: 10px;
-        }
-        .biz-empty {
-            width: 100%;
-            text-align: center;
-            color: var(--text-secondary);
-            font-size: 13px;
-            padding: 18px 0;
-            background: #f7f9fd;
-            border: 1px dashed var(--border);
-            border-radius: 12px;
-        }
-
-        .footer {
-            margin-top: 44px;
-            color: #9aa5bd;
-            font-size: 12px;
-            text-align: center;
-        }
-
-        /* ---------- 响应式 ---------- */
-        @media (max-width: 560px) {
-            body { padding-top: 40px; }
-            .header h1 { font-size: 26px; }
-            .search-box { flex-wrap: wrap; padding: 10px; }
-            .search-box .icon { margin-left: 8px; }
-            .search-input { height: 40px; font-size: 16px; }
-            .search-btn { width: 100%; height: 44px; }
-            .info-grid { grid-template-columns: repeat(2, 1fr); }
-            .profile-banner { flex-direction: column; text-align: center; padding: 28px 20px 22px; }
-            .nickname { justify-content: center; font-size: 22px; }
-            .sign { text-align: left; }
-            .card-body { padding: 20px; }
-        }
-    </style>
+  @media (max-width: 560px) {
+    .wrap { padding: 18px 12px 28px; }
+    h1 { font-size: 23px; }
+    .card { padding: 16px 14px; }
+    .search-row { -webkit-flex-wrap: wrap; flex-wrap: wrap; }
+    .search-input { -webkit-flex: 1 1 100%; flex: 1 1 100%; min-height: 50px; }
+    .search-btn { -webkit-flex: 1 1 100%; flex: 1 1 100%; margin-left: 0; margin-top: 10px; min-height: 50px; }
+    .profile { -webkit-flex-direction: column; flex-direction: column; text-align: center; }
+    .profile-info { padding-left: 0; margin-top: 12px; width: 100%; }
+    .sign { text-align: left; }
+    .info-col { -webkit-flex: 1 1 44%; flex: 1 1 44%; }
+  }
+</style>
 </head>
 <body>
-    <div class="header">
-        <div class="logo">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
-            </svg>
-        </div>
-        <h1>企鹅<span>信息</span>查询</h1>
-        <p>输入 QQ 号，查询昵称、等级、注册时间及开通业务</p>
+<div class="wrap">
+  <h1>QQ<span class="grad">信息</span>查询</h1>
+  <p class="sub">输入 QQ 号，查询昵称、等级、注册时间及开通业务</p>
+
+  <div class="card">
+    <div class="search-row">
+      <input id="qqInput" class="search-input" type="text" inputmode="numeric"
+             placeholder="请输入 QQ 号" maxlength="11" autocomplete="off">
+      <button id="searchBtn" class="search-btn" type="button">查 询</button>
+    </div>
+    <div id="errorMsg" class="error-msg"></div>
+    <div id="loading" class="loading"><div class="spinner"></div>正在查询…</div>
+  </div>
+
+  <div id="resultCard" class="card result-card">
+    <div class="profile">
+      <div class="avatar-wrap"><img id="avatar" class="avatar" width="84" height="84" alt="头像"></div>
+      <div class="profile-info">
+        <div class="nickname"><span id="nickname"></span><span id="levelBadge" class="level-badge"></span></div>
+        <div id="uin" class="uin"></div>
+        <div id="sign" class="sign"></div>
+      </div>
     </div>
 
-    <div class="search-card">
-        <div class="search-box">
-            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                <circle cx="11" cy="11" r="7"></circle>
-                <line x1="21" y1="21" x2="16.5" y2="16.5"></line>
-            </svg>
-            <input
-                id="qqInput"
-                class="search-input"
-                type="text"
-                inputmode="numeric"
-                placeholder="请输入 QQ 号"
-                maxlength="11"
-                autocomplete="off"
-            >
-            <button id="searchBtn" class="search-btn" onclick="queryQQ()">查 询</button>
-        </div>
-        <div id="errorMsg" class="error-msg"></div>
+    <div class="info-row">
+      <div class="info-col"><div class="info-item"><div class="info-label">性别</div><div id="sex" class="info-value"></div></div></div>
+      <div class="info-col"><div class="info-item"><div class="info-label">年龄</div><div id="age" class="info-value"></div></div></div>
+      <div class="info-col"><div class="info-item"><div class="info-label">QID</div><div id="qid" class="info-value"></div></div></div>
+      <div class="info-col"><div class="info-item"><div class="info-label">当前状态</div><div id="status" class="info-value"></div></div></div>
+      <div class="info-col"><div class="info-item"><div class="info-label">注册时间</div><div id="register" class="info-value"></div></div></div>
+      <div class="info-col"><div class="info-item"><div class="info-label">Q 龄</div><div id="qage" class="info-value"></div></div></div>
     </div>
 
-    <div id="loading" class="loading"><div class="spinner"></div></div>
+    <div class="section-title"><span class="bar"></span>开通业务</div>
+    <div id="bizList" class="biz-list"></div>
 
-    <div id="resultCard" class="result-card">
-        <div class="profile-banner">
-            <div class="avatar-wrap">
-                <div class="avatar-ring"></div>
-                <img id="avatar" class="avatar" alt="头像">
-            </div>
-            <div class="profile-info">
-                <div class="nickname">
-                    <span id="nickname"></span>
-                    <span id="levelBadge" class="level-badge"></span>
-                </div>
-                <div id="uin" class="uin"></div>
-                <div id="sign" class="sign"></div>
-            </div>
-        </div>
+    <button id="copyBtn" class="btn-ghost" type="button">复制查询结果</button>
+    <div id="copyStatus" class="status"></div>
+    <textarea id="copyArea" class="copy-area" readonly></textarea>
+  </div>
 
-        <div class="card-body">
-            <div class="info-grid">
-                <div class="info-item">
-                    <div class="info-label">性别</div>
-                    <div id="sex" class="info-value"></div>
-                </div>
-                <div class="info-item">
-                    <div class="info-label">年龄</div>
-                    <div id="age" class="info-value"></div>
-                </div>
-                <div class="info-item">
-                    <div class="info-label">QID</div>
-                    <div id="qid" class="info-value"></div>
-                </div>
-                <div class="info-item">
-                    <div class="info-label">当前状态</div>
-                    <div id="status" class="info-value"></div>
-                </div>
-                <div class="info-item">
-                    <div class="info-label">注册时间</div>
-                    <div id="register" class="info-value"></div>
-                </div>
-                <div class="info-item">
-                    <div class="info-label">Q 龄</div>
-                    <div id="qage" class="info-value"></div>
-                </div>
-            </div>
+  <div class="footer">
+    接口数据来源：小宇API · 仅供学习交流使用<br>
+    <a href="https://123476.xyz">← 返回随风而来 · 工具导航</a>
+  </div>
+</div>
 
-            <div class="section-title">开通业务</div>
-            <div id="bizList" class="biz-list"></div>
-        </div>
-    </div>
+<script>
+var API_URL = 'https://api.xiaoyu17love.top/API/qqcx.php';
+var API_KEY = '69352d027d924c4023e246d5bf1b4fb9901699ca56a7c11f9bd1493227228ab7';
 
-    <div class="footer">接口数据来源：小宇API · 仅供学习交流使用</div>
+function $(id) { return document.getElementById(id); }
 
-    <script>
-        const API_URL = 'https://api.xiaoyu17love.top/API/qqcx.php';
-        const API_KEY = '69352d027d924c4023e246d5bf1b4fb9901699ca56a7c11f9bd1493227228ab7';
+// HTTPS 页面中加载 HTTP 资源会被浏览器拦截（混合内容），统一升级为 HTTPS
+function toHttps(url) {
+  return typeof url === 'string' ? url.replace(/^http:\/\//i, 'https://') : '';
+}
 
-        const $ = (id) => document.getElementById(id);
+var AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="84" height="84"><rect width="84" height="84" fill="#26344c"/><text x="42" y="54" font-size="30" text-anchor="middle" fill="#8ea3c0">?</text></svg>'
+);
 
-        // HTTPS 页面中加载 HTTP 资源会被浏览器拦截（混合内容），统一升级为 HTTPS
-        function toHttps(url) {
-            return typeof url === 'string' ? url.replace(/^http:\/\//i, 'https://') : '';
+var lastResultText = '';
+var querying = false;
+
+function showError(msg) {
+  var el = $('errorMsg');
+  el.textContent = msg;
+  el.style.display = 'block';
+}
+function hideError() { $('errorMsg').style.display = 'none'; }
+
+function setLoading(loading) {
+  querying = loading;
+  $('loading').style.display = loading ? 'block' : 'none';
+  var btn = $('searchBtn');
+  btn.disabled = loading;
+  btn.textContent = loading ? '查询中…' : '查 询';
+}
+
+function showResult(data) {
+  var avatar = $('avatar');
+  avatar.onerror = function () {
+    this.onerror = null;
+    this.src = AVATAR_FALLBACK;
+  };
+  avatar.src = toHttps(data.cover) || AVATAR_FALLBACK;
+
+  $('nickname').textContent = data.name || '未知昵称';
+  $('levelBadge').textContent = 'LV ' + (data.level === undefined || data.level === null ? 0 : data.level);
+  $('uin').textContent = 'QQ：' + (data.uin || '-');
+  $('sign').textContent = data.sign || '这个人很懒，什么都没有留下';
+
+  var sexMap = { male: '男', female: '女' };
+  var sexText = sexMap[data.sex] || data.sex || '保密';
+  $('sex').textContent = sexText;
+  $('age').textContent = data.age || '未知';
+  $('qid').textContent = data.qid || '未设置';
+  $('status').textContent = data.status || '未知';
+
+  // 注册时间拆成两行：第一行年月日，第二行时分秒
+  var registerEl = $('register');
+  var registerText = (data.register || '').replace(/^\s+|\s+$/g, '');
+  var registerParts = registerText.split(/\s+/);
+  registerEl.innerHTML = '';
+  if (registerText && registerParts.length >= 2) {
+    var dateLine = document.createElement('div');
+    dateLine.textContent = registerParts[0];
+    var timeLine = document.createElement('div');
+    timeLine.className = 'register-time';
+    timeLine.textContent = registerParts.slice(1).join(' ');
+    registerEl.appendChild(dateLine);
+    registerEl.appendChild(timeLine);
+  } else {
+    registerEl.textContent = registerText || '未知';
+  }
+
+  $('qage').textContent = data.registerTimerString || '未知';
+
+  var bizList = $('bizList');
+  bizList.innerHTML = '';
+  var businesses = [];
+  var rawBiz = data.business || [];
+  for (var i = 0; i < rawBiz.length; i++) {
+    if (rawBiz[i] && rawBiz[i].name && rawBiz[i].name !== '未知') businesses.push(rawBiz[i]);
+  }
+  var bizNames = [];
+  if (businesses.length === 0) {
+    bizList.innerHTML = '<div class="biz-empty">暂未开通增值业务</div>';
+  } else {
+    for (var j = 0; j < businesses.length; j++) {
+      (function (b) {
+        var item = document.createElement('div');
+        item.className = 'biz-item';
+        var img = document.createElement('img');
+        img.src = toHttps(b.icon);
+        img.alt = b.name;
+        img.width = 24;
+        img.height = 24;
+        img.onerror = function () { if (img.parentNode) img.parentNode.removeChild(img); };
+        var name = document.createElement('span');
+        name.className = 'biz-name';
+        name.textContent = b.name;
+        item.appendChild(img);
+        item.appendChild(name);
+        if (b.level > 0) {
+          var level = document.createElement('span');
+          level.className = 'biz-level';
+          level.textContent = 'LV' + b.level;
+          item.appendChild(level);
         }
+        bizList.appendChild(item);
+        bizNames.push(b.name + (b.level > 0 ? ' LV' + b.level : ''));
+      })(businesses[j]);
+    }
+  }
 
-        const AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" width="92" height="92"><rect width="92" height="92" fill="#e6eaf3"/><text x="46" y="56" font-size="32" text-anchor="middle" fill="#9aa5bd">?</text></svg>'
-        );
+  lastResultText = [
+    '昵称：' + (data.name || '未知昵称'),
+    'QQ：' + (data.uin || '-'),
+    '等级：LV ' + (data.level === undefined || data.level === null ? 0 : data.level),
+    '性别：' + sexText,
+    '年龄：' + (data.age || '未知'),
+    'QID：' + (data.qid || '未设置'),
+    '当前状态：' + (data.status || '未知'),
+    '注册时间：' + (registerText || '未知'),
+    'Q龄：' + (data.registerTimerString || '未知'),
+    '签名：' + (data.sign || '无'),
+    '开通业务：' + (bizNames.length ? bizNames.join('、') : '暂未开通增值业务')
+  ].join('\n');
+  $('copyStatus').textContent = '';
+  $('resultCard').style.display = 'block';
+}
 
-        function showError(msg) {
-            const el = $('errorMsg');
-            el.textContent = msg;
-            el.classList.add('show');
-        }
+function queryQQ() {
+  if (querying) return;
+  var qq = $('qqInput').value.replace(/^\s+|\s+$/g, '');
+  hideError();
+  $('resultCard').style.display = 'none';
 
-        function hideError() {
-            $('errorMsg').classList.remove('show');
-        }
+  if (!qq) {
+    showError('请先输入 QQ 号');
+    return;
+  }
+  if (!/^[1-9]\d{4,10}$/.test(qq)) {
+    showError('请输入正确的 QQ 号（5-11 位数字，不以 0 开头）');
+    return;
+  }
 
-        function setLoading(loading) {
-            $('loading').classList.toggle('show', loading);
-            $('searchBtn').disabled = loading;
-        }
+  setLoading(true);
+  var url = API_URL + '?apikey=' + encodeURIComponent(API_KEY) +
+            '&qq=' + encodeURIComponent(qq) + '&type=json';
+  var xhr = new XMLHttpRequest();
+  xhr.open('GET', url, true);
+  xhr.timeout = 20000;
+  xhr.onreadystatechange = function () {
+    if (xhr.readyState !== 4) return;
+    setLoading(false);
+    if (xhr.status < 200 || xhr.status >= 300) {
+      showError('网络请求失败，HTTP ' + xhr.status + '，请稍后重试');
+      return;
+    }
+    var result;
+    try {
+      result = JSON.parse(xhr.responseText);
+    } catch (e) {
+      showError('接口返回数据异常，请稍后重试');
+      return;
+    }
+    if (result.code === 200 && result.data) {
+      showResult(result.data);
+    } else {
+      showError(result.msg || '查询失败，请稍后重试');
+    }
+  };
+  xhr.onerror = function () {
+    setLoading(false);
+    showError('网络异常，请检查网络后重试');
+  };
+  xhr.ontimeout = function () {
+    setLoading(false);
+    showError('查询超时，请稍后重试');
+  };
+  xhr.send();
+}
 
-        function showResult(data) {
-            const avatar = $('avatar');
-            avatar.onerror = function () {
-                this.onerror = null;
-                this.src = AVATAR_FALLBACK;
-            };
-            avatar.src = toHttps(data.cover) || AVATAR_FALLBACK;
-
-            $('nickname').textContent = data.name || '未知昵称';
-            $('levelBadge').textContent = 'LV ' + (data.level ?? 0);
-            $('uin').textContent = 'QQ：' + (data.uin || '-');
-            $('sign').textContent = data.sign || '这个人很懒，什么都没有留下';
-
-            const sexMap = { male: '男', female: '女' };
-            $('sex').textContent = sexMap[data.sex] || data.sex || '保密';
-            $('age').textContent = data.age || '未知';
-            $('qid').textContent = data.qid || '未设置';
-            $('status').textContent = data.status || '未知';
-
-            // 注册时间拆成两行：第一行年月日，第二行时分秒
-            const registerEl = $('register');
-            const registerText = (data.register || '').trim();
-            const registerParts = registerText.split(/\s+/);
-            if (registerParts.length >= 2) {
-                registerEl.innerHTML = '';
-                const dateLine = document.createElement('div');
-                dateLine.textContent = registerParts[0];
-                const timeLine = document.createElement('div');
-                timeLine.className = 'register-time';
-                timeLine.textContent = registerParts.slice(1).join(' ');
-                registerEl.append(dateLine, timeLine);
-            } else {
-                registerEl.textContent = registerText || '未知';
-            }
-
-            $('qage').textContent = data.registerTimerString || '未知';
-
-            const bizList = $('bizList');
-            bizList.innerHTML = '';
-            const businesses = (data.business || []).filter(b => b && b.name && b.name !== '未知');
-            if (businesses.length === 0) {
-                bizList.innerHTML = '<div class="biz-empty">暂未开通增值业务</div>';
-            } else {
-                businesses.forEach(b => {
-                    const item = document.createElement('div');
-                    item.className = 'biz-item';
-
-                    const img = document.createElement('img');
-                    img.src = toHttps(b.icon);
-                    img.alt = b.name;
-                    img.loading = 'lazy';
-                    img.onerror = () => img.remove();
-
-                    const name = document.createElement('span');
-                    name.className = 'biz-name';
-                    name.textContent = b.name;
-
-                    item.append(img, name);
-
-                    if (b.level > 0) {
-                        const level = document.createElement('span');
-                        level.className = 'biz-level';
-                        level.textContent = 'LV' + b.level;
-                        item.appendChild(level);
-                    }
-
-                    bizList.appendChild(item);
-                });
-            }
-
-            $('resultCard').classList.add('show');
-        }
-
-        async function queryQQ() {
-            const qq = $('qqInput').value.trim();
-            hideError();
-            $('resultCard').classList.remove('show');
-
-            if (!/^[1-9]\d{4,10}$/.test(qq)) {
-                showError('请输入正确的 QQ 号（5-11 位数字，不以 0 开头）');
-                return;
-            }
-
-            setLoading(true);
-            try {
-                const url = new URL(API_URL);
-                url.searchParams.append('apikey', API_KEY);
-                url.searchParams.append('qq', qq);
-                url.searchParams.append('type', 'json');
-
-                const res = await fetch(url.toString());
-                if (!res.ok) throw new Error('网络请求失败，HTTP ' + res.status);
-
-                const result = await res.json();
-
-                if (result.code === 200 && result.data) {
-                    showResult(result.data);
-                } else {
-                    showError(result.msg || '查询失败，请稍后重试');
-                }
-            } catch (err) {
-                showError(err.message || '网络异常，请检查网络后重试');
-            } finally {
-                setLoading(false);
-            }
-        }
-
-        $('qqInput').addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') queryQQ();
-        });
-        $('qqInput').addEventListener('input', (e) => {
-            e.target.value = e.target.value.replace(/\D/g, '');
-        });
-    </script>
+$('searchBtn').onclick = queryQQ;
+$('qqInput').onkeydown = function (e) {
+  e = e || window.event;
+  if (e.key === 'Enter' || e.keyCode === 13) queryQQ();
+};
+$('qqInput').oninput = function () {
+  this.value = this.value.replace(/\D/g, '');
+};
+$('copyBtn').onclick = function () {
+  if (!lastResultText) return;
+  var area = $('copyArea');
+  area.value = lastResultText;
+  area.style.position = 'static';
+  area.style.width = '100%';
+  area.style.height = 'auto';
+  area.style.opacity = '1';
+  area.rows = 6;
+  area.select();
+  var ok = false;
+  try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  var st = $('copyStatus');
+  st.className = 'status ok';
+  st.textContent = ok ? '已复制到剪贴板' : '自动复制失败，已选中文本，长按即可复制';
+  if (ok) {
+    area.style.position = 'absolute';
+    area.style.width = '1px';
+    area.style.height = '1px';
+    area.style.opacity = '0';
+  }
+};
+</script>
 </body>
 </html>
