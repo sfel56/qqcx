@@ -90,6 +90,41 @@
   }
   @-webkit-keyframes spin { to { -webkit-transform: rotate(360deg); } }
   @keyframes spin { to { transform: rotate(360deg); } }
+  .query-status {
+    display: none;
+    margin-top: 12px;
+    padding: 11px 13px;
+    border: 1px solid #2c4a73;
+    border-radius: 10px;
+    background: #12233c;
+    color: #8fc7ff;
+    font-size: 14px;
+    line-height: 1.55;
+    text-align: center;
+    word-break: break-all;
+  }
+  .query-status.success { border-color: #256b4a; background: #10291f; color: #7ee2a8; }
+  .query-status.error { border-color: #8a3a4a; background: #3a1c22; color: #ff9db0; }
+  .query-spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    margin-right: 8px;
+    border: 2px solid #2c4a73;
+    border-top-color: #4da3ff;
+    border-radius: 50%;
+    vertical-align: -2px;
+    -webkit-animation: spin 0.8s linear infinite;
+    animation: spin 0.8s linear infinite;
+  }
+  .query-dots span {
+    opacity: 0.25;
+    -webkit-animation: queryDot 1.2s infinite;
+    animation: queryDot 1.2s infinite;
+  }
+  .query-dots .dot-2 { -webkit-animation-delay: 0.2s; animation-delay: 0.2s; }
+  .query-dots .dot-3 { -webkit-animation-delay: 0.4s; animation-delay: 0.4s; }
+  @-webkit-keyframes queryDot { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
+  @keyframes queryDot { 0%, 60%, 100% { opacity: 0.25; } 30% { opacity: 1; } }
 
   .result-card { display: none; }
   .profile {
@@ -235,6 +270,10 @@
   body.light .error-msg { background: #fdeef1; border-color: #f3b8c4; color: #b4233f; }
   body.light .loading { color: #5a6a86; }
   body.light .spinner { border-color: #dde5f2; border-top-color: #4da3ff; }
+  body.light .query-status { border-color: #b9d4f5; background: #eaf3ff; color: #1663b8; }
+  body.light .query-status.success { border-color: #a9dfc4; background: #e9f8f0; color: #12805c; }
+  body.light .query-status.error { border-color: #f3b8c4; background: #fdeef1; color: #b4233f; }
+  body.light .query-spinner { border-color: #b9d4f5; border-top-color: #1663b8; }
   body.light .profile { border-bottom-color: #e6ecf6; }
   body.light .avatar { border-color: #d5deee; background: #f4f7fc; }
   body.light .level-badge { color: #8a5a00; background: #fff3d6; border-color: #ecc97a; }
@@ -289,8 +328,7 @@ try { if (window.localStorage && localStorage.getItem('qqcx-theme') === 'light')
              placeholder="请输入 QQ 号" maxlength="11" autocomplete="off">
       <button id="searchBtn" class="search-btn" type="button">查 询</button>
     </div>
-    <div id="errorMsg" class="error-msg"></div>
-    <div id="loading" class="loading"><div class="spinner"></div>正在查询…</div>
+    <div id="queryStatus" class="query-status" aria-live="polite"></div>
   </div>
 
   <div id="resultCard" class="card result-card">
@@ -327,7 +365,7 @@ try { if (window.localStorage && localStorage.getItem('qqcx-theme') === 'light')
 </div>
 
 <script>
-var API_URL = 'https://api.xiaoyu17love.top/API/qqcx.php';
+var API_URL = 'https://api.xiaoyu17.cn/API/qqcx.php';
 var API_KEY = '69352d027d924c4023e246d5bf1b4fb9901699ca56a7c11f9bd1493227228ab7';
 
 function $(id) { return document.getElementById(id); }
@@ -344,16 +382,28 @@ var AVATAR_FALLBACK = 'data:image/svg+xml;utf8,' + encodeURIComponent(
 var lastResultText = '';
 var querying = false;
 
-function showError(msg) {
-  var el = $('errorMsg');
-  el.textContent = msg;
+function setQueryStatus(type, msg, animated) {
+  var el = $('queryStatus');
+  el.className = 'query-status' + (type === 'success' ? ' success' : (type === 'error' ? ' error' : ''));
   el.style.display = 'block';
+  el.innerHTML = '';
+  if (animated) {
+    var spinner = document.createElement('span');
+    spinner.className = 'query-spinner';
+    el.appendChild(spinner);
+  }
+  el.appendChild(document.createTextNode(msg));
+  if (animated) {
+    var dots = document.createElement('span');
+    dots.className = 'query-dots';
+    dots.innerHTML = '<span>.</span><span class="dot-2">.</span><span class="dot-3">.</span>';
+    el.appendChild(dots);
+  }
 }
-function hideError() { $('errorMsg').style.display = 'none'; }
+function showError(msg) { setQueryStatus('error', msg, false); }
 
 function setLoading(loading) {
   querying = loading;
-  $('loading').style.display = loading ? 'block' : 'none';
   var btn = $('searchBtn');
   btn.disabled = loading;
   btn.textContent = loading ? '查询中…' : '查 询';
@@ -456,7 +506,6 @@ function showResult(data) {
 function queryQQ() {
   if (querying) return;
   var qq = $('qqInput').value.replace(/^\s+|\s+$/g, '');
-  hideError();
   $('resultCard').style.display = 'none';
 
   if (!qq) {
@@ -469,40 +518,74 @@ function queryQQ() {
   }
 
   setLoading(true);
-  var url = API_URL + '?apikey=' + encodeURIComponent(API_KEY) +
-            '&qq=' + encodeURIComponent(qq) + '&type=json';
-  var xhr = new XMLHttpRequest();
-  xhr.open('GET', url, true);
-  xhr.timeout = 20000;
-  xhr.onreadystatechange = function () {
-    if (xhr.readyState !== 4) return;
+  setQueryStatus('info', '正在查询 QQ ' + qq, true);
+  var startedAt = new Date().getTime();
+  var finished = false;
+
+  function elapsedText() {
+    return ((new Date().getTime() - startedAt) / 1000).toFixed(1);
+  }
+  function fail(msg) {
+    if (finished) return;
+    finished = true;
     setLoading(false);
-    if (xhr.status < 200 || xhr.status >= 300) {
-      showError('网络请求失败，HTTP ' + xhr.status + '，请稍后重试');
-      return;
-    }
-    var result;
+    showError(msg);
+  }
+  function succeed(data) {
+    if (finished) return;
     try {
-      result = JSON.parse(xhr.responseText);
+      showResult(data);
     } catch (e) {
-      showError('接口返回数据异常，请稍后重试');
+      fail('查询失败：结果显示异常，请稍后重试');
       return;
     }
-    if (result.code === 200 && result.data) {
-      showResult(result.data);
-    } else {
-      showError(result.msg || '查询失败，请稍后重试');
-    }
-  };
-  xhr.onerror = function () {
+    finished = true;
     setLoading(false);
-    showError('网络异常，请检查网络后重试');
-  };
-  xhr.ontimeout = function () {
-    setLoading(false);
-    showError('查询超时，请稍后重试');
-  };
-  xhr.send();
+    setQueryStatus('success', '查询成功 · 用时 ' + elapsedText() + ' 秒', false);
+  }
+
+  try {
+    var url = API_URL + '?apikey=' + encodeURIComponent(API_KEY) +
+              '&qq=' + encodeURIComponent(qq) + '&type=json';
+    var xhr = new XMLHttpRequest();
+    xhr.open('GET', url, true);
+    xhr.timeout = 20000;
+    xhr.onreadystatechange = function () {
+      if (xhr.readyState !== 4 || finished) return;
+      try {
+        if (xhr.status < 200 || xhr.status >= 300) {
+          fail('查询失败：接口返回 HTTP ' + xhr.status + '，请稍后重试');
+          return;
+        }
+        var result;
+        try {
+          result = JSON.parse(xhr.responseText);
+        } catch (e) {
+          fail('查询失败：接口返回数据异常，无法解析');
+          return;
+        }
+        if (result && Number(result.code) === 200 && result.data) {
+          succeed(result.data);
+        } else {
+          fail('查询失败：' + ((result && result.msg) || '接口未返回结果，请稍后重试'));
+        }
+      } catch (e) {
+        fail('查询失败：处理接口响应时出现异常，请稍后重试');
+      }
+    };
+    xhr.onerror = function () {
+      fail('查询失败：网络错误，可能接口跨域或已失效，请稍后重试');
+    };
+    xhr.ontimeout = function () {
+      fail('查询失败：请求超时（20 秒），请检查网络后重试');
+    };
+    xhr.onabort = function () {
+      fail('查询已取消，请重新点击查询');
+    };
+    xhr.send();
+  } catch (e) {
+    fail('查询失败：无法发起请求，可能接口跨域或已失效');
+  }
 }
 
 /* ===== 深色/浅色切换（可移植到其他工具页：改 THEME_KEY 即可） ===== */
